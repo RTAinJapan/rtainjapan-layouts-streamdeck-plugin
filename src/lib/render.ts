@@ -7,7 +7,8 @@ export type KeyColor =
 	| "finished"
 	| "forfeit"
 	| "empty"
-	| "offline";
+	| "offline"
+	| "warning";
 
 const COLORS: Record<KeyColor, {bg: string; fg: string; sub: string}> = {
 	idle: {bg: "#2b2b2b", fg: "#ffffff", sub: "#b0b0b0"},
@@ -16,6 +17,7 @@ const COLORS: Record<KeyColor, {bg: string; fg: string; sub: string}> = {
 	forfeit: {bg: "#424242", fg: "#ffffff", sub: "#d6d6d6"},
 	empty: {bg: "#161616", fg: "#6f6f6f", sub: "#5a5a5a"},
 	offline: {bg: "#5a1a1a", fg: "#ffd9d9", sub: "#e7a3a3"},
+	warning: {bg: "#8a5a00", fg: "#ffffff", sub: "#ffe0a3"},
 };
 
 const SIZE = 144;

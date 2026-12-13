@@ -1,4 +1,5 @@
 import type {NodeCgConfig} from "./nodecg/client";
+import type {SceneTarget} from "./nodecg/replicants";
 
 /** Plugin-wide connection settings, persisted as Stream Deck global settings. */
 export type GlobalSettings = {
@@ -11,6 +12,12 @@ export type GlobalSettings = {
 export type RunnerSettings = {
 	/** Runner slot, 0-3. */
 	index?: number;
+};
+
+/** Settings for the scene-switch action. */
+export type SceneSwitchSettings = {
+	/** Switch target (`scene:switch` content). */
+	target?: SceneTarget;
 };
 
 /** Settings for the generic message action. */

@@ -17,12 +17,23 @@
 | タイマー停止                 | `stopTimer`                              | —                  |
 | ファンアート 表示開始        | `startTweetQueue`                        | —                  |
 | ファンアート 表示停止        | `stopTweetQueue`                         | —                  |
+| シーン切替                   | `scene:switch(target)`                   | 切替先             |
 | 走者 完走                    | `completeRunner {index, forfeit: false}` | 走者 index         |
 | 走者 リタイア                | `completeRunner {index, forfeit: true}`  | 走者 index         |
 | 走者 再開                    | `resumeRunner(index)`                    | 走者 index         |
 | 走者名表示                   | 表示のみ（押下で操作なし）               | 走者 index         |
 | 再同期                       | レプリカント再取得                       | —                  |
 | メッセージ送信（上級者向け） | 任意の `messageName` + JSON content      | メッセージ名・内容 |
+
+### シーン切替
+
+ダッシュボードの「シーン切替」パネルのボタンと同じ動作で、OBS のシーン切替と WING のフェーダー（音量）操作をまとめて行う。実際の処理は本体の extension（`src/extension/scene-switch.ts`）が行い、プラグインは切替先を送るだけ。
+
+- 切替先: セットアップ / A卓開始 / B卓開始 / カメラA卓 / カメラB卓
+- キーの表示は `scene-switch` レプリカントに連動する
+  - 最後に切り替えた切替先のキー: 切替中は進行状況（音を下げ中 / トランジション中 / 音を戻し中）、終わると「現在」、警告ありは「現在 (要確認)」、中止したときは「切替失敗」
+  - それ以外のキー: 「待機」
+- ダッシュボードと違ってロックはないので、キーの配置に注意すること
 
 ### 接続設定
 
@@ -39,11 +50,13 @@
 
 - 送信メッセージ: `startTimer` / `stopTimer` /
   `completeRunner { index, forfeit }` / `resumeRunner(index)` /
-  `startTweetQueue` / `stopTweetQueue`
+  `startTweetQueue` / `stopTweetQueue` /
+  `scene:switch`（`"setup" | "deckA" | "deckB" | "cameraA" | "cameraB"`）
 - 購読レプリカント:
   - `timer`（`raw` / `formatted` / `timerState` / `results[]`）
   - `current-run`（`runners[].name`）
   - `tweet-queue-playing`（boolean）
+  - `scene-switch`（`running` / `phase` / `target` / `error` / `warnings`）
 - バンドル名: `rtainjapan-layouts`（Global Settings で変更可）
 
 ## 開発
@@ -61,6 +74,23 @@ Stream Deck で読み込むには、[Stream Deck CLI](https://docs.elgato.com/st
 npx @elgato/cli link jp.rtainjapan.layouts.sdPlugin
 npx @elgato/cli restart jp.rtainjapan.layouts
 ```
+
+## リリース
+
+`main` などのコミットに semver のタグ（`v1.2.3` 形式）を付けると、GitHub Actions（`.github/workflows/release.yml`）がビルドし、`jp.rtainjapan.layouts-v1.2.3.streamDeckPlugin` を GitHub Release に添付する。
+
+- git から: タグを push する
+
+  ```sh
+  git tag v1.2.3
+  git push origin v1.2.3
+  ```
+
+- GitHub の画面から: Actions → Release → Run workflow で、ブランチとバージョン（例: `1.2.3`）を入力して実行する。そのブランチの最新コミットにタグが作られ、リリースされる
+
+- manifest の `Version` はタグから `1.2.3.0` の形で書き込まれる（リポジトリの manifest は書き換えない）
+- `1.3.0-beta.1` のようなプレリリース版は、GitHub でもプレリリースとして作られる
+- 手元でパッケージを作るには `npm run build && npm run pack`（`dist/` に出力）
 
 ## 補足
 

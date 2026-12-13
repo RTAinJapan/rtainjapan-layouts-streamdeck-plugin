@@ -30,3 +30,30 @@ export type Runner = {
 export type CurrentRun = {
 	runners: Runner[];
 };
+
+// schemas/scene-switch.json / MessageMap["scene:switch"]
+export type SceneSwitchTarget =
+	| "setup"
+	| "deckA"
+	| "deckB"
+	| "video"
+	| "cameraA"
+	| "cameraB"
+	| "credit"
+	| "last";
+
+/** The subset of targets the plugin offers as keys. */
+export type SceneTarget = Extract<
+	SceneSwitchTarget,
+	"setup" | "deckA" | "deckB" | "cameraA" | "cameraB"
+>;
+
+export type SceneSwitchPhase = "idle" | "before" | "transition" | "after";
+
+export type SceneSwitch = {
+	running: boolean;
+	phase: SceneSwitchPhase;
+	target: SceneSwitchTarget | null;
+	error: string | null;
+	warnings: string[];
+};

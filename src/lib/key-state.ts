@@ -1,4 +1,5 @@
 import {nodecg} from "../nodecg/client";
+import type {SceneSwitchPhase, SceneTarget} from "../nodecg/replicants";
 import {renderActionKey, renderKey, type KeyColor} from "./render";
 
 /** Resolves a runner slot's display name, status text and colour. */
@@ -101,4 +102,69 @@ export function fanArtKeyImage(action: string): string {
 	return nodecg.tweetQueuePlaying
 		? renderActionKey({target, state: "表示中", action, color: "running"})
 		: renderActionKey({target, state: "停止中", action, color: "idle"});
+}
+
+/** Display labels of the scene-switch targets (same as the dashboard panel). */
+export const SCENE_LABELS: Record<SceneTarget, string> = {
+	setup: "セットアップ",
+	deckA: "A卓開始",
+	deckB: "B卓開始",
+	cameraA: "カメラA卓",
+	cameraB: "カメラB卓",
+};
+
+const SCENE_PHASE_LABELS: Record<SceneSwitchPhase, string> = {
+	idle: "",
+	before: "音を下げ中",
+	transition: "トランジション中",
+	after: "音を戻し中",
+};
+
+/**
+ * Builds the key image for a scene-switch action, shown as
+ * "シーン / {状態} / {切替先}". The state reflects the `scene-switch`
+ * replicant: the key whose target was switched to last shows its progress,
+ * failure or "現在", the others show "待機".
+ */
+export function sceneKeyImage(target: SceneTarget): string {
+	const label = SCENE_LABELS[target];
+	if (!nodecg.connected) {
+		return renderActionKey({
+			target: "シーン",
+			state: "オフライン",
+			action: label,
+			color: "offline",
+		});
+	}
+	const status = nodecg.sceneSwitch;
+	if (status?.target !== target) {
+		return renderActionKey({
+			target: "シーン",
+			state: "待機",
+			action: label,
+			color: "idle",
+		});
+	}
+	if (status.running) {
+		return renderActionKey({
+			target: "シーン",
+			state: SCENE_PHASE_LABELS[status.phase] || "切替中",
+			action: label,
+			color: "running",
+		});
+	}
+	if (status.error) {
+		return renderActionKey({
+			target: "シーン",
+			state: "切替失敗",
+			action: label,
+			color: "warning",
+		});
+	}
+	return renderActionKey({
+		target: "シーン",
+		state: status.warnings.length > 0 ? "現在 (要確認)" : "現在",
+		action: label,
+		color: status.warnings.length > 0 ? "warning" : "finished",
+	});
 }

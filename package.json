@@ -7,13 +7,15 @@
 	"scripts": {
 		"build": "rollup -c",
 		"test:types": "tsc --noEmit",
-		"watch": "rollup -c -w"
+		"watch": "rollup -c -w",
+		"pack": "streamdeck pack jp.rtainjapan.layouts.sdPlugin -o dist -f"
 	},
 	"dependencies": {
 		"@elgato/streamdeck": "^2.1.0",
 		"socket.io-client": "^4.8.3"
 	},
 	"devDependencies": {
+		"@elgato/cli": "^1.10.7",
 		"@rollup/plugin-commonjs": "^29.0.3",
 		"@rollup/plugin-json": "^6.1.0",
 		"@rollup/plugin-node-resolve": "^16.0.3",
