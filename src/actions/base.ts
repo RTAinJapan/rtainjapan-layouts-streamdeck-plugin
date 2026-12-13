@@ -1,4 +1,5 @@
 import {
+	type DidReceiveSettingsEvent,
 	type KeyAction,
 	SingletonAction,
 	type WillAppearEvent,
@@ -18,6 +19,16 @@ export abstract class RenderingAction extends SingletonAction {
 	}
 
 	override onWillAppear(ev: WillAppearEvent): Promise<void> | void {
+		if (ev.action.isKey()) {
+			return this.render(ev.action);
+		}
+	}
+
+	// Re-render when the key's settings (e.g. runner slot / scene target) are
+	// changed from the property inspector.
+	override onDidReceiveSettings(
+		ev: DidReceiveSettingsEvent,
+	): Promise<void> | void {
 		if (ev.action.isKey()) {
 			return this.render(ev.action);
 		}

@@ -1,7 +1,7 @@
 import {EventEmitter} from "node:events";
 import streamDeck from "@elgato/streamdeck";
 import {io, type Socket} from "socket.io-client";
-import type {CurrentRun, Timer} from "./replicants";
+import type {CurrentRun, SceneSwitch, Timer} from "./replicants";
 
 /**
  * Connection configuration for the NodeCG instance, persisted in the plugin's
@@ -14,7 +14,12 @@ export type NodeCgConfig = {
 };
 
 /** Replicants the plugin observes to drive its key state. */
-const WATCHED = ["timer", "current-run", "tweet-queue-playing"] as const;
+const WATCHED = [
+	"timer",
+	"current-run",
+	"tweet-queue-playing",
+	"scene-switch",
+] as const;
 type WatchedName = (typeof WATCHED)[number];
 
 const isWatched = (name: string): name is WatchedName =>
@@ -28,7 +33,7 @@ const sameConfig = (a: NodeCgConfig, b: NodeCgConfig): boolean =>
  *
  * Responsibilities:
  *  - maintain a (re)connecting `socket.io` connection to NodeCG,
- *  - observe the `timer` and `current-run` replicants (ReplicantObserver),
+ *  - observe the replicants listed in {@link WATCHED} (ReplicantObserver),
  *  - relay timer messages via NodeCG's `message` channel ({@link dispatch}).
  *
  * Rather than re-implementing NodeCG's replicant operation engine, the observer
@@ -46,6 +51,7 @@ class NodeCgClient extends EventEmitter {
 	#timer: Timer | null = null;
 	#currentRun: CurrentRun | null = null;
 	#tweetQueuePlaying = false;
+	#sceneSwitch: SceneSwitch | null = null;
 	#connected = false;
 
 	constructor() {
@@ -70,6 +76,11 @@ class NodeCgClient extends EventEmitter {
 	/** Whether the fan-art ("まとめて表示") queue is currently playing. */
 	get tweetQueuePlaying(): boolean {
 		return this.#tweetQueuePlaying;
+	}
+
+	/** Progress of the dashboard's scene switch (OBS scene + WING faders). */
+	get sceneSwitch(): SceneSwitch | null {
+		return this.#sceneSwitch;
 	}
 
 	/** Returns the runner name for the given slot, or `undefined` when empty. */
@@ -200,6 +211,9 @@ class NodeCgClient extends EventEmitter {
 				break;
 			case "tweet-queue-playing":
 				this.#tweetQueuePlaying = value === true;
+				break;
+			case "scene-switch":
+				this.#sceneSwitch = (value as SceneSwitch) ?? null;
 				break;
 		}
 	}

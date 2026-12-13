@@ -1,0 +1,113 @@
+name: Release
+
+# Builds the plugin and attaches the packaged .streamDeckPlugin to a GitHub
+# release. Two ways to start it:
+#   - push a semver tag (e.g. `git tag v1.2.3 && git push origin v1.2.3`)
+#   - Actions > Release > Run workflow in the GitHub UI: enter the branch and
+#     version, and the tag is created on that branch's latest commit, then
+#     released. (A tag pushed with GITHUB_TOKEN does not start the tag-push
+#     trigger again, so this makes exactly one release.)
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "タグを付けるブランチ"
+        required: true
+        default: main
+        type: string
+      version:
+        description: "バージョン (semver。例: 1.2.3, 1.3.0-beta.1。先頭の v は省略可)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            raw="$INPUT_VERSION"
+          else
+            raw="$REF_NAME"
+          fi
+          version="${raw#v}"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if ! [[ "$version" =~ $semver ]]; then
+            echo "::error::'$raw' is not a semver version (e.g. 1.2.3)"
+            exit 1
+          fi
+          # Stream Deck manifest versions are numeric: {major}.{minor}.{patch}.{build}
+          sd_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.0"
+          prerelease=false
+          if [ -n "${BASH_REMATCH[4]}" ]; then prerelease=true; fi
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "sd_version=$sd_version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.ref }}
+
+      - name: Create tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists"
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run test:types
+      - run: npm run build
+
+      - name: Pack plugin
+        env:
+          SD_VERSION: ${{ steps.version.outputs.sd_version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npx streamdeck pack jp.rtainjapan.layouts.sdPlugin \
+            --version "$SD_VERSION" -o dist -f --no-update-check
+          mv dist/jp.rtainjapan.layouts.streamDeckPlugin \
+            "dist/jp.rtainjapan.layouts-v$VERSION.streamDeckPlugin"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" \
+            "dist/jp.rtainjapan.layouts-v$VERSION.streamDeckPlugin" \
+            --title "$TAG" --generate-notes --verify-tag "${flags[@]}"

@@ -9,6 +9,7 @@ import {StartFanArt} from "./actions/start-fanart";
 import {StartTimer} from "./actions/start-timer";
 import {StopFanArt} from "./actions/stop-fanart";
 import {StopTimer} from "./actions/stop-timer";
+import {SwitchScene} from "./actions/switch-scene";
 import {nodecg} from "./nodecg/client";
 import {toNodeCgConfig, type GlobalSettings} from "./settings";
 
@@ -16,6 +17,7 @@ streamDeck.actions.registerAction(new StartTimer());
 streamDeck.actions.registerAction(new StopTimer());
 streamDeck.actions.registerAction(new StartFanArt());
 streamDeck.actions.registerAction(new StopFanArt());
+streamDeck.actions.registerAction(new SwitchScene());
 streamDeck.actions.registerAction(new CompleteRunner());
 streamDeck.actions.registerAction(new ForfeitRunner());
 streamDeck.actions.registerAction(new ResumeRunner());
